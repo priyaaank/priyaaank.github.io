@@ -28,7 +28,9 @@
   function toObjects(text) {
     const rows = parse(text);
     if (rows.length < 2) return [];
-    const headers = rows[0].map(s => s.trim());
+    // Header names are normalised (trimmed, lowercased, spaces → _) so
+    // `Genre` / ` imdb link ` still map to `genre` / `imdb_link`.
+    const headers = rows[0].map(s => s.replace(/^﻿/, '').trim().toLowerCase().replace(/\s+/g, '_'));
     const out = [];
     for (let i = 1; i < rows.length; i++) {
       const cells = rows[i];

@@ -12,7 +12,8 @@
 #     less precise dates sink lower in their period.
 #   - status: blank or `finished`; `watching` for in-progress; `abandoned`
 #     for dropped. Only finished rows are grouped by year/month.
-#   - genre: single value; becomes a filter dropdown.
+#   - genre: one or more, separated by `|` (e.g. `Sci-Fi|Thriller`; a comma
+#     also works). Each genre becomes a filter option.
 #   - rating: integer 1–5 or blank.
 #   - tags: pipe-separated inside the cell, e.g. `thriller|slow-burn`.
 #   - imdb_link: optional URL; makes the title a link.

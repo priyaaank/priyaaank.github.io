@@ -58,6 +58,19 @@
     return v;
   }
 
+  // Split a multi-value cell on | , ; / (plus full-width/broken bars), trim,
+  // and de-duplicate case-insensitively so `Sci-Fi` and `sci-fi` are one.
+  function splitList(v) {
+    if (!v) return [];
+    const seen = new Set(), out = [];
+    for (const part of String(v).split(/[|¦｜∣,;\/]/)) {
+      const s = part.replace(/\s+/g, ' ').trim();
+      const k = s.toLowerCase();
+      if (s && !seen.has(k)) { seen.add(k); out.push(s); }
+    }
+    return out;
+  }
+
   function normalize(row) {
     const r = Object.assign({}, row);
     // Sheet columns: name, genre, status, watched, rating, note, tags, imdb_link
@@ -69,9 +82,10 @@
     r.status = (r.status || 'finished').toLowerCase();
     const n = Number(r.rating);
     r.rating = Number.isFinite(n) && n > 0 ? n : 0;
-    r.tags = r.tags ? String(r.tags).split('|').map(s => s.trim()).filter(Boolean) : [];
+    r.genres = splitList(r.genre);
+    r.tags = splitList(r.tags);
     r.watched = normDate(r.watched);
-    r._hay = [r.title, r.note, r.genre].filter(Boolean).join(' ').toLowerCase();
+    r._hay = [r.title, r.note].concat(r.genres).filter(Boolean).join(' ').toLowerCase();
     return r;
   }
 
@@ -100,7 +114,7 @@
   function matches(it) {
     if (state.type !== 'all' && it.type !== state.type) return false;
     if (state.rating && it.rating < state.rating) return false;
-    if (state.genre && it.genre !== state.genre) return false;
+    if (state.genre && !it.genres.includes(state.genre)) return false;
     if (state.tag && !it.tags.includes(state.tag)) return false;
     if (state.q && !it._hay.includes(state.q)) return false;
     return true;
@@ -161,7 +175,7 @@
     if (it.type) head.push(el('span', { class: 'wl-badge wl-badge--' + it.type, text: TYPE_LABEL[it.type] }));
     if (it.rating) head.push(stars(it.rating));
 
-    const meta = [it.genre].concat(it.tags).filter(Boolean);
+    const meta = it.genres.concat(it.tags);
     const body = [el('div', { class: 'wl-line' }, head)];
     if (meta.length) body.push(el('div', { class: 'wl-meta', text: meta.join(' · ') }));
     if (it.note) body.push(el('p', { class: 'wl-note', text: it.note }));
@@ -286,7 +300,7 @@
   }
 
   function buildToolbar() {
-    fillSelect($('[data-wl-genre]'), 'All genres', facet(i => i.genre));
+    fillSelect($('[data-wl-genre]'), 'All genres', facet(i => i.genres));
     fillSelect($('[data-wl-tag]'), 'All tags', facet(i => i.tags));
     $('[data-wl-type]').hidden = !HAS_TYPE;
     // Only offer type buttons that exist in the data.
