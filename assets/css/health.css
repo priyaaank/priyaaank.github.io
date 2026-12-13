@@ -244,13 +244,6 @@ article.health-dashboard { max-width: none; }
   align-content: start;
   padding: 2px 0;
 }
-/* Weekly cadence: fewer, larger cells in a single row. */
-.consistency-grid.weekly {
-  --ccell: 20px;
-  grid-template-rows: var(--ccell);
-  grid-auto-columns: var(--ccell);
-  gap: 4px;
-}
 .consistency-grid .ccell {
   width: var(--ccell);
   height: var(--ccell);

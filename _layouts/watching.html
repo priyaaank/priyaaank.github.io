@@ -1,0 +1,49 @@
+---
+layout: default
+---
+{%- comment -%}
+  Empty shell — assets/js/watching.js fetches the published Google Sheet CSV
+  at boot and renders filters + the Year → Month log. Liquid only carries the
+  page chrome and the source URL.
+{%- endcomment -%}
+<article class="page watching"
+         data-watching
+         data-source-url="{{ site.data.watching_config.source_url }}">
+  <h1>{{ page.title }}</h1>
+  {% if page.subtitle %}<p class="subtitle">{{ page.subtitle }}</p>{% endif %}
+
+  <div class="wl-toolbar" data-wl-toolbar hidden>
+    <div class="wl-row">
+      <div class="wl-seg" role="group" aria-label="Type" data-wl-type>
+        <button type="button" data-v="all" aria-pressed="true">All</button>
+        <button type="button" data-v="movie" aria-pressed="false">Movies</button>
+        <button type="button" data-v="series" aria-pressed="false">Series</button>
+        <button type="button" data-v="documentary" aria-pressed="false">Docs</button>
+      </div>
+      <label class="wl-search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input type="search" placeholder="Search titles and notes" aria-label="Search" data-wl-q>
+      </label>
+    </div>
+    <div class="wl-row wl-row--filters">
+      <select class="wl-select" aria-label="Genre" data-wl-genre></select>
+      <select class="wl-select" aria-label="Tag" data-wl-tag></select>
+      <select class="wl-select" aria-label="Minimum rating" data-wl-rating>
+        <option value="0">Any rating</option>
+        <option value="5">★★★★★ only</option>
+        <option value="4">★★★★ &amp; up</option>
+        <option value="3">★★★ &amp; up</option>
+      </select>
+      <button type="button" class="wl-clear" data-wl-clear hidden>Clear filters ✕</button>
+    </div>
+  </div>
+
+  <p class="wl-summary" data-wl-summary hidden></p>
+  <p class="wl-status" data-wl-status>Loading the log…</p>
+  <div data-wl-sections></div>
+
+  {{ content }}
+</article>
+
+<script src="{{ '/assets/js/sheet-csv.js' | relative_url }}" defer></script>
+<script src="{{ '/assets/js/watching.js' | relative_url }}" defer></script>

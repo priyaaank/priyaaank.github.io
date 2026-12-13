@@ -12,6 +12,8 @@ items:
     url:   /health/
   - label: Bookshelf
     url:   /bookshelf/
+  - label: Watching
+    url:   /watching/
   - label: Travelouge
     url:   https://roadtripp.in/?utm_source=priyaaank.com
     external: true

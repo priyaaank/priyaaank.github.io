@@ -59,7 +59,6 @@ layout: default
              data-decimals="{{ w.decimals | default: 1 }}"
              data-target="{{ w.target }}"
              data-agg="{{ w.agg | default: 'sum' }}"
-             data-cadence="{{ w.cadence | default: 'daily' }}"
              data-color="{{ w.color | default: 'ink' }}">
           {%- case w.type -%}
             {%- when 'stat'        -%}{% include health/stat.html        w=w %}

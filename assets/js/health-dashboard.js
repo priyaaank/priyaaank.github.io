@@ -3,9 +3,8 @@
 
    Reads:
      #health-config             JSON (range_default, range_presets, sections,
-                                source_url, weekly_source_url)
+                                source_url)
      CONFIG.source_url          Published Google Sheet CSV (daily tab), fetched at boot
-     CONFIG.weekly_source_url   Optional weekly tab CSV, merged into daily by date
 
    Then for each [data-widget] in the DOM, computes stats and paints
    the widget body. Re-runs on time-range change.
@@ -78,40 +77,9 @@
     return parseCSV(await res.text(), requireKey);
   }
 
-  // Outer-join two row sets on `date`. Weekly entries (Sundays) typically
-  // sit on dates that also have a daily entry, so we copy weekly columns
-  // into the daily row; dates that exist only on one side pass through.
-  function mergeByDate(primary, secondary) {
-    const byDate = new Map();
-    for (const r of primary) byDate.set(r.date, { ...r });
-    for (const r of secondary) {
-      const existing = byDate.get(r.date);
-      if (existing) Object.assign(existing, r);
-      else byDate.set(r.date, { ...r });
-    }
-    return Array.from(byDate.values());
-  }
-
   async function loadLog() {
     if (!CONFIG.source_url) throw new Error('No source_url configured');
-
-    // Daily is required; weekly is best-effort so a broken/unpublished
-    // weekly tab doesn't take the whole dashboard down.
-    const [dailyRes, weeklyRes] = await Promise.allSettled([
-      fetchCSV(CONFIG.source_url),
-      CONFIG.weekly_source_url ? fetchCSV(CONFIG.weekly_source_url) : Promise.resolve(null),
-    ]);
-
-    if (dailyRes.status !== 'fulfilled') throw dailyRes.reason;
-    const daily = dailyRes.value;
-
-    if (weeklyRes.status === 'fulfilled' && weeklyRes.value) {
-      return mergeByDate(daily, weeklyRes.value);
-    }
-    if (weeklyRes.status === 'rejected') {
-      console.warn('Weekly log fetch failed:', weeklyRes.reason);
-    }
-    return daily;
+    return fetchCSV(CONFIG.source_url);
   }
 
   // Hall of Fame rows from the dedicated records tab. Best-effort and keyed
@@ -343,57 +311,28 @@
 
   RENDERERS.consistency = function (el, rangeDays) {
     const metric  = el.dataset.metric;
-    const cadence = el.dataset.cadence || 'daily';
     const grid    = el.querySelector('[data-consistency-grid]');
     if (!grid) return;
     grid.innerHTML = '';
-
-    // Decide how the grid is laid out based on cadence.
-    if (cadence === 'weekly') {
-      grid.classList.add('weekly');
-    } else {
-      grid.classList.remove('weekly');
-    }
 
     // Lookup of date → value across the entire log (we walk the
     // calendar ourselves so missing dates become "no data").
     const byDate = new Map();
     for (const r of LOG) byDate.set(r.date, r[metric]);
 
-    const stepDays = cadence === 'weekly' ? 7 : 1;
-
-    // How far back to walk. For weekly, scale the cell count so the
-    // grid stays compact (12 weeks ≈ 3 months).
-    let cellCount;
-    if (rangeDays && rangeDays > 0) {
-      cellCount = Math.ceil(rangeDays / stepDays);
-    } else {
-      cellCount = Math.ceil(LOG.length / stepDays);
-    }
-    cellCount = Math.min(cellCount, cadence === 'weekly' ? 52 : 140);
+    // How far back to walk.
+    let cellCount = rangeDays && rangeDays > 0 ? rangeDays : LOG.length;
+    cellCount = Math.min(cellCount, 140);
 
     // Walk the calendar in UTC (see daysAgo) so cell→date keys line up
     // with the log's ISO dates in every timezone, not just UTC browsers.
     //
-    // Daily grids anchor to LATEST. Weekly grids must anchor to the most
-    // recent date that actually carries this metric (the weekly check-in,
-    // logged on Sundays) — otherwise stepping back 7 days from LATEST only
-    // lands on a check-in date when LATEST itself happens to be that
-    // weekday, and every cell reads "no data".
-    let anchor = LATEST;
-    if (cadence === 'weekly') {
-      for (let i = LOG.length - 1; i >= 0; i--) {
-        if (LOG[i][metric] !== undefined && LOG[i][metric] !== null) {
-          anchor = LOG[i].date;
-          break;
-        }
-      }
-    }
+    const anchor = LATEST;
     const endDate = new Date(anchor + 'T00:00:00Z');
     const cells = [];
     for (let i = cellCount - 1; i >= 0; i--) {
       const d = new Date(endDate);
-      d.setUTCDate(d.getUTCDate() - i * stepDays);
+      d.setUTCDate(d.getUTCDate() - i);
       const key = d.toISOString().slice(0, 10);
       const v = byDate.get(key);
       let cls = 'no-data';
@@ -409,9 +348,8 @@
       if (c.v === false) { total++; }
       const cell = document.createElement('div');
       cell.className = 'ccell ' + c.cls;
-      const prefix = cadence === 'weekly' ? 'Week of ' : '';
       const status = c.v === true ? 'done' : c.v === false ? 'missed' : 'no data';
-      cell.dataset.tip = prefix + c.key + ' · ' + status;
+      cell.dataset.tip = c.key + ' · ' + status;
       grid.appendChild(cell);
       cellEls.push(cell);
     }
@@ -420,10 +358,10 @@
     // range, instead of running off the edge. CSS defines a comfortable cell
     // size; we only ever shrink below it here, never grow past it. The gap
     // scales down with the cell so small grids aren't mostly gap.
-    const GAP_MAX  = cadence === 'weekly' ? 4  : 3;   // mirrors health.css
-    const CELL_MAX = cadence === 'weekly' ? 20 : 14;
+    const GAP_MAX  = 3;   // mirrors health.css
+    const CELL_MAX = 14;
     const CELL_MIN = 4;
-    const cols  = cadence === 'weekly' ? cellCount : Math.ceil(cellCount / 7);
+    const cols  = Math.ceil(cellCount / 7);
     const avail = grid.clientWidth ||
                   (grid.parentElement && grid.parentElement.clientWidth) || 0;
     if (avail > 0 && cols > 0) {
@@ -445,7 +383,7 @@
     }
 
     const sub = el.querySelector('[data-consistency-sub]');
-    const label = cadence === 'weekly' ? 'weeks' : 'days';
+    const label = 'days';
     const summary = total
       ? done + '/' + total + ' ' + label + ' · ' + Math.round(100 * done / total) + '%'
       : '';
@@ -463,10 +401,7 @@
   RENDERERS.streak = function (el /*, rangeDays */) {
     // Streaks always read from the full log (not the range), because
     // a long streak is a long streak regardless of the viewport.
-    // For weekly metrics, "streak" still counts consecutive `true`
-    // entries — they just happen to be 7 days apart.
     const metric  = el.dataset.metric;
-    const cadence = el.dataset.cadence || 'daily';
     const all = booleanValues(LOG, metric);
 
     // Current streak: count backwards from the most recent entry
@@ -486,10 +421,6 @@
 
     el.querySelector('[data-streak-current]').textContent = current;
     el.querySelector('[data-streak-best]').textContent = best;
-
-    // Swap the unit label for weekly streaks.
-    const lbl = el.querySelector('.streak-current .streak-lbl');
-    if (lbl) lbl.textContent = cadence === 'weekly' ? 'week streak' : 'day streak';
   };
 
   RENDERERS.category = function (el, rangeDays) {

@@ -1,0 +1,26 @@
+# Published Google Sheet — the "OTT" tab of the same workbook that feeds the
+# health and bookshelf pages. Publish that tab via
+# `File → Share → Publish to web → OTT → CSV`; the URL then ends in
+# `?gid=<OTT tab id>&single=true&output=csv`. Fetched client-side at page load
+# and rendered by assets/js/watching.js.
+#
+# Columns (snake_case): name, genre, status, watched, rating, note, tags,
+# imdb_link, type. Only `name` and `watched` are required.
+#
+#   - watched: MM-YYYY (e.g. 12-2026). YYYY, YYYY-MM, YYYY-MM-DD and
+#     DD-MM-YYYY also work. Drives the Year → Month grouping;
+#     less precise dates sink lower in their period.
+#   - status: blank or `finished`; `watching` for in-progress; `abandoned`
+#     for dropped. Only finished rows are grouped by year/month.
+#   - genre: single value; becomes a filter dropdown.
+#   - rating: integer 1–5 or blank.
+#   - tags: pipe-separated inside the cell, e.g. `thriller|slow-burn`.
+#   - imdb_link: optional URL; makes the title a link.
+#   - type: `movie`, `series` or `documentary`. Drives the type switch, the
+#     badge on each row and the per-group counts. If the column is absent,
+#     the switch is hidden.
+
+# Once the OTT tab is published, replace the sample URL below with, e.g.:
+#   https://docs.google.com/spreadsheets/d/e/2PACX-1vR1KuBIXuMYaL-Jq05IE0-IqoVJLJ7bNEJg32x7ttuOXGo2vZI_knNw3mToozdIIWlfGyFu-zcW3hWm/pub?gid=<OTT_GID>&single=true&output=csv
+# and delete assets/data/watching-sample.csv.
+source_url: "https://docs.google.com/spreadsheets/d/e/2PACX-1vR1KuBIXuMYaL-Jq05IE0-IqoVJLJ7bNEJg32x7ttuOXGo2vZI_knNw3mToozdIIWlfGyFu-zcW3hWm/pub?gid=1665707485&single=true&output=csv"

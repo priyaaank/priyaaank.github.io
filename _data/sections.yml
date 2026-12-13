@@ -32,6 +32,16 @@
   url:  /bookshelf/
   icon: book-open
 
+- key:         watching
+  title:       Watching
+  badge:       Screen log
+  description: >
+    Movies and series, month by month — filterable by type, tag
+    and rating, with a note when something stuck.
+  cta:  Open the log
+  url:  /watching/
+  icon: film
+
 - key:         roadtripp
   title:       Roadtripp
   badge:       Side project ↗
