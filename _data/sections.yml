@@ -36,8 +36,8 @@
   title:       Watching
   badge:       Screen log
   description: >
-    Movies and series, month by month — filterable by type, tag
-    and rating, with a note when something stuck.
+    What I am watching every month - filterable by type, tag
+    and rating, with a note with a quick review.
   cta:  Open the log
   url:  /watching/
   icon: film
